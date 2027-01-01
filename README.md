@@ -47,7 +47,8 @@ CALORIE_TARGET = 2000
 PROTEIN_TARGET = 160
 ```
 
-Goal weight comes from your FatSecret profile. Food and weight are read live and cached for 15 minutes. They are not saved to this repo.
+Goal weight comes from your FatSecret profile. Food and weight load the first time you open the app each day.
+Use the Refresh button on the Nutrition tab to load them again. They are not saved to this repo.
 
 ## Upkeep
 - The Garmin key expires. Create a new one and update the `GARMIN_API_KEY` repository secret.

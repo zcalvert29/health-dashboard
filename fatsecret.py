@@ -69,24 +69,15 @@ def month_days(result):
     return [days] if isinstance(days, dict) else days
 
 
-def history(creds, today, days=90):
-    """Daily calories and macros, and weigh-ins, for the last `days` days."""
-    start = today - timedelta(days=days - 1)
-    months = []
-    month = start.replace(day=1)
-    while month <= today:
-        months.append(month)
-        month = (month + timedelta(days=32)).replace(day=1)
-
+def month(creds, first):
+    """Daily calories and macros, and weigh-ins in pounds, for the month starting on `first`."""
     food, weight = {}, {}
-    for month in months:
-        for row in month_days(call(creds, "food_entries.get_month.v2", month)):
-            food[EPOCH + timedelta(days=int(row["date_int"]))] = {
-                k: float(row[k]) for k in ("calories", "protein", "carbohydrate", "fat")}
-        for row in month_days(call(creds, "weights.get_month.v2", month)):
-            weight[EPOCH + timedelta(days=int(row["date_int"]))] = float(row["weight_kg"]) * 2.2046226
-    keep = lambda rows: {d: v for d, v in sorted(rows.items()) if start <= d <= today}
-    return keep(food), keep(weight)
+    for row in month_days(call(creds, "food_entries.get_month.v2", first)):
+        food[EPOCH + timedelta(days=int(row["date_int"]))] = {
+            k: float(row[k]) for k in ("calories", "protein", "carbohydrate", "fat")}
+    for row in month_days(call(creds, "weights.get_month.v2", first)):
+        weight[EPOCH + timedelta(days=int(row["date_int"]))] = float(row["weight_kg"]) * 2.2046226
+    return food, weight
 
 
 def goal_weight(creds):

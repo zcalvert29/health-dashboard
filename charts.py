@@ -40,9 +40,10 @@ def hit_grid(weeks, today, rows, first=None):
         count = int((done[key] >= target).sum())
         score = f"{count} of {len(done)} weeks" if len(done) else "first week in progress"
         html.append(f'<div style="margin-top:8px">{label}: {score}</div>'
-                    f'<div style="display:grid;grid-template-columns:repeat({len(weeks)},1fr);gap:3px">{squares}</div>')
+                    f'<div style="display:grid;grid-template-columns:repeat({max(13, len(weeks))},1fr);gap:3px">{squares}</div>')
     st.markdown("".join(html), unsafe_allow_html=True)
-    st.caption(f"{weeks.week.iloc[0]:%b %-d} to {weeks.week.iloc[-1]:%b %-d}. The outlined square is this week.")
+    span = f"{weeks.week.iloc[0]:%b %-d} to {weeks.week.iloc[-1]:%b %-d}. " if len(weeks) > 1 else ""
+    st.caption(f"{span}The outlined square is this week.")
 
 
 def rows(title, items, color, unit="", target=None):
@@ -62,6 +63,16 @@ def rows(title, items, color, unit="", target=None):
                  f'<span>{label}</span><div style="position:relative;height:14px">{bar}{mark}</div>'
                  f'<span style="text-align:right">{text}</span></div>')
     st.markdown(f'<div style="margin-bottom:16px">{html}</div>', unsafe_allow_html=True)
+
+
+def cards(items):
+    """Two columns of boxed figures from (label, value, note, note color)."""
+    html = "".join(
+        f'<div style="border:1px solid #8886;border-radius:8px;padding:10px 12px"><div>{label}</div>'
+        f'<div style="font-size:28px;line-height:1.3">{value}</div>'
+        f'<div style="font-size:14px;color:{color}">{note}</div></div>' for label, value, note, color in items)
+    st.markdown(f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">{html}</div>',
+                unsafe_allow_html=True)
 
 
 def key(items):

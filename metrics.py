@@ -10,6 +10,8 @@ DATA = Path(__file__).parent / "data"
 TARGETS = {"lift": 3, "z23": 150, "z45": 45, "sleep": 8, "bed": 9}
 FOOD_DAYS = 5         # good days that put a week on target for food
 INCOMPLETE = 0.6      # days under this share of the calorie target look half logged
+FOOD_START = pd.Timestamp("2027-01-01")  # FatSecret history starts here
+RANGES = {"30 days": 30, "90 days": 90, "6 mo": 183, "1 yr": 365, "All": None}
 CARDIO_MIN = 10       # Zone 2+ minutes that make a cardio day
 
 
@@ -47,19 +49,58 @@ def weekly(daily, acts, today, first):
     return pd.DataFrame(rows)
 
 
-def monthly(weeks, today):
-    """Completed weeks averaged by the month each starts in."""
-    done = weeks[weeks.week < week_start(today)]
-    rows = []
-    for month, w in done.groupby(done.week.dt.to_period("M")):
-        row = {"Month": month.strftime("%b %Y"), "Lifts per week": round(w.lift.mean(), 1),
-               "Moderate min": int(round(w.z23.mean())), "Hard min": int(round(w.z45.mean()))}
-        for key, label in [("lift", "Lift hit"), ("z23", "Moderate hit"), ("z45", "Hard hit")]:
-            row[label] = f"{(w[key] >= TARGETS[key]).sum()} of {len(w)}"
-        row["Sleep h"] = round(w.sleep.mean(), 1)
-        row["In bed h"] = round(w.bed.mean(), 1)
-        rows.append(row)
-    return pd.DataFrame(rows)
+def range_start(choice, today, first):
+    """First day shown for a picker choice, no earlier than the first day of data."""
+    days = RANGES[choice]
+    return first if days is None else max(first, today - timedelta(days=days - 1))
+
+
+def step(choice, today, start):
+    """How daily measures are grouped: D(aily), W(eekly) or M(onthly) averages."""
+    if choice in ("30 days", "90 days"):
+        return "D"
+    return "M" if choice == "All" and (today - start).days > 366 else "W"
+
+
+def average(data, by):
+    """Averages per week or month, labeled by its first day. "D" leaves the data as it is."""
+    if by == "D":
+        return data
+    return data.groupby(week_start if by == "W" else lambda day: day.replace(day=1)).mean()
+
+
+def monthly(daily, acts, today, food=None, weight=None):
+    """One row per calendar month of Garmin data, indexed by the month's first day.
+
+    Lifting and cardio average the completed weeks that start in the month. Everything else
+    averages the month's days. Missing values are NaN.
+    """
+    first = daily.index[0]
+    weeks = weekly(daily, acts, today, first)
+    weeks = weeks[(weeks.week >= first) & (weeks.week < week_start(today))]
+    by_month = weeks.groupby(weeks.week.map(lambda day: day.replace(day=1)))
+    out = pd.DataFrame(index=pd.date_range(first.replace(day=1), today, freq="MS"))
+    out["weeks"] = by_month.size()
+    out["weeks"] = out.weeks.fillna(0).astype(int)
+    for key in ("lift", "z23", "z45"):
+        out[key] = by_month[key].mean()
+        out[f"{key}_hit"] = by_month[key].agg(lambda v, k=key: (v >= TARGETS[k]).sum())
+    for name, col in [("sleep", "sleep_hours"), ("bed", "bed_hours"), ("hrv", "hrv"),
+                      ("rhr", "resting_hr"), ("steps", "steps")]:
+        out[name] = average(daily[col], "M")
+    for name in ("calories", "protein", "full", "pro_hit", "cal_hit", "weight"):
+        out[name] = np.nan
+    if food is not None and food.full.any():
+        full = food[food.full]
+        for name in ("calories", "protein"):
+            out[name] = average(full[name], "M")
+        month = full.index.map(lambda day: day.replace(day=1))
+        for name in ("full", "pro_hit", "cal_hit"):
+            out[name] = full[name].groupby(month).sum()
+    if weight is not None and len(weight):
+        out["weight"] = average(weight, "M")
+    out["weight_change"] = out.weight.diff()
+    return out
 
 
 def baseline(series):
