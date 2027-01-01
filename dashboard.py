@@ -28,7 +28,7 @@ def status_line(daily, weeks):
     st.markdown(f"**{text}**")
 
 
-def this_week(daily, weeks, today):
+def this_week(daily, acts, weeks, today):
     start = mx.week_start(today)
     end = start + timedelta(days=6)
     cur = weeks.iloc[-1]
@@ -37,13 +37,22 @@ def this_week(daily, weeks, today):
     st.caption("Cardio minutes come from heart rate zones in recorded workouts other than Strength.")
     for key, label, unit in [("lift", "Lifting sessions", "lifts"),
                              ("z23", "Moderate cardio (Z2–3), min", "minutes"),
-                             ("z45", "Hard cardio (Z4–5), min", "minutes")]:
+                             ("z45", "Hard cardio (Z4–5), min", "minutes"),
+                             ("yoga", f"Yoga, {mx.YOGA_MIN}+ min sessions", "sessions"),
+                             ("walk", f"Days with a {mx.WALK_MIN}+ min walk", "days")]:
         previous = "" if last is None else f" · last week {last[key]}"
         st.markdown(f"{label}: **{cur[key]}** of {T[key]}{previous}")
         st.progress(min(1.0, cur[key] / T[key]))
         left = T[key] - cur[key]
-        if left == 1 and unit == "lifts":
-            unit = "lift"
+        if left == 1:
+            unit = unit.removesuffix("s")
+        if key == "walk":  # one walk a day counts, so a missed day can't be made up
+            walked = ((acts.date == today) & (acts.activity == "Walking")
+                      & (acts.minutes.round() >= mx.WALK_MIN)).any()
+            possible = (end - today).days + (0 if walked else 1)
+            if left > possible:
+                st.caption(f"{possible} more possible by Saturday, {end:%b %-d}")
+                continue
         st.caption(f"{left} {unit} to go by Saturday, {end:%b %-d}" if left > 0 else "Done for this week")
 
     st.subheader("Recovery, last 7 days")
@@ -124,7 +133,8 @@ def training(daily, acts, weeks, grid_weeks, today, start, by):
         draw(layout(fig, 170), key)
     st.markdown("**Weeks on target**")
     hit_grid(grid_weeks, today, [("Lifting", "lift", T["lift"]), ("Moderate cardio", "z23", T["z23"]),
-                                 ("Hard cardio", "z45", T["z45"]), ("8 h asleep", "sleep", T["sleep"]),
+                                 ("Hard cardio", "z45", T["z45"]), ("Yoga twice", "yoga", T["yoga"]),
+                                 ("Daily walk", "walk", T["walk"]), ("8 h asleep", "sleep", T["sleep"]),
                                  ("9 h in bed", "bed", T["bed"])])
 
     st.subheader("Daily steps")
@@ -227,7 +237,7 @@ def render():
     start, by = pick_range(today, daily.index[0])
     one, two, three, four, five = st.tabs(["This week", "Training", "Recovery", "Nutrition", "Monthly"])
     with one:
-        this_week(daily, recent_weeks, today)
+        this_week(daily, acts, recent_weeks, today)
     with two:
         training(daily, acts, mx.weekly(daily, acts, today, start), recent_weeks, today, start, by)
     with three:
