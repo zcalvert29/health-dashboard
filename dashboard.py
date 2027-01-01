@@ -6,6 +6,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import metrics as mx
+import nutrition
 
 T = mx.TARGETS
 BLUE, ORANGE, PURPLE, GREEN, RED = "#3b6fd4", "#d0692f", "#7a45a8", "#2f9e6e", "#c94040"
@@ -220,10 +221,12 @@ def render():
     st.caption(f"Last synced {synced:%b %-d at %-I:%M %p}. Weeks run Sunday to Saturday.")
     if today - synced.tz_localize(None).normalize() > timedelta(days=1):
         st.warning("The daily sync hasn't run recently. Check the Actions tab on GitHub.")
-    one, two, three = st.tabs(["This week", "Training", "Recovery"])
+    one, two, three, four = st.tabs(["This week", "Training", "Recovery", "Nutrition"])
     with one:
         this_week(daily, weeks, today)
     with two:
         training(daily, acts, weeks, today)
     with three:
         recovery(daily)
+    with four:
+        nutrition.render(today)

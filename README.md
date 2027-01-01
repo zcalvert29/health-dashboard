@@ -34,6 +34,14 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
    If that slot is taken, change the app's sharing setting to public. Google sign-in still applies,
    and only `ALLOWED_EMAIL` can see any data.
 
+## Food and weight (FatSecret)
+1. Register at [platform.fatsecret.com](https://platform.fatsecret.com/) (Basic, free) and find your OAuth 1.0
+   Consumer Key and Consumer Secret.
+2. On your computer, download `fatsecret.py` and run `python fatsecret.py`.
+3. Paste the block it prints at the bottom of the app's Streamlit secrets and save.
+
+Food and weight are read live and cached for 15 minutes. They are not saved to this repo.
+
 ## Upkeep
 - The Garmin key expires. Create a new one and update the `GARMIN_API_KEY` repository secret.
 - The sync runs daily at 15:17 UTC. To run it now: Actions, "Daily Garmin sync", "Run workflow".
