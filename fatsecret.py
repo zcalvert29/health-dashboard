@@ -14,6 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 API = "https://platform.fatsecret.com/rest/server.api"
@@ -50,8 +51,10 @@ def _send(method, url, params):
         raise RuntimeError(f"FatSecret returned {error.code}: {error.read().decode()[:200]}") from None
 
 
-def call(creds, method_name, day):
-    params = {"method": method_name, "date": str((day - EPOCH).days), "format": "json"}
+def call(creds, method_name, day=None):
+    params = {"method": method_name, "format": "json"}
+    if day:
+        params["date"] = str((day - EPOCH).days)
     full = signed("GET", API, params, creds["consumer_key"], creds["consumer_secret"],
                   creds["token"], creds["token_secret"])
     result = json.loads(_send("GET", API, full))
@@ -84,6 +87,29 @@ def history(creds, today, days=90):
             weight[EPOCH + timedelta(days=int(row["date_int"]))] = float(row["weight_kg"]) * 2.2046226
     keep = lambda rows: {d: v for d, v in sorted(rows.items()) if start <= d <= today}
     return keep(food), keep(weight)
+
+
+def goal_weight(creds):
+    """Goal weight in pounds from the FatSecret profile, or None."""
+    kg = float((call(creds, "profile.get").get("profile") or {}).get("goal_weight_kg") or 0)
+    return kg * 2.2046226 if kg else None
+
+
+def day_meals(creds, day):
+    """Calories and protein by meal for one day."""
+    entries = (call(creds, "food_entries.get.v2", day).get("food_entries") or {}).get("food_entry") or []
+    meals = {}
+    for entry in [entries] if isinstance(entries, dict) else entries:
+        meal = meals.setdefault(entry["meal"].capitalize(), {"calories": 0.0, "protein": 0.0})
+        for name in meal:
+            meal[name] += float(entry.get(name) or 0)
+    return meals
+
+
+def meals(creds, days):
+    """day_meals for several days. FatSecret takes one day per request."""
+    with ThreadPoolExecutor(4) as pool:
+        return dict(zip(days, pool.map(lambda day: day_meals(creds, day), days)))
 
 
 def authorize():

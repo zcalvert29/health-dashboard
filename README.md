@@ -40,9 +40,16 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 2. On your computer, download `fatsecret.py` and run `python fatsecret.py`.
 3. Paste the block it prints at the bottom of the app's Streamlit secrets and save.
 
-Food and weight are read live and cached for 15 minutes. They are not saved to this repo.
+To score your days, add your targets above the `[auth]` line in the app's secrets:
+
+```toml
+CALORIE_TARGET = 2000
+PROTEIN_TARGET = 160
+```
+
+Goal weight comes from your FatSecret profile. Food and weight are read live and cached for 15 minutes. They are not saved to this repo.
 
 ## Upkeep
 - The Garmin key expires. Create a new one and update the `GARMIN_API_KEY` repository secret.
 - The sync runs daily at 15:17 UTC. To run it now: Actions, "Daily Garmin sync", "Run workflow".
-- Targets are set in `metrics.py`.
+- Training and sleep targets, and the food scoring rules, are set in `metrics.py`.

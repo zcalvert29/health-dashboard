@@ -3,10 +3,14 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 DATA = Path(__file__).parent / "data"
 TARGETS = {"lift": 3, "z23": 150, "z45": 45, "sleep": 8, "bed": 9}
+FOOD_DAYS = 5         # good days that put a week on target for food
+INCOMPLETE = 0.6      # days under this share of the calorie target look half logged
+CARDIO_MIN = 10       # Zone 2+ minutes that make a cardio day
 
 
 def load():
@@ -101,3 +105,41 @@ def clock(hours):
     total = round(hours * 60) % 1440
     h, m = divmod(total, 60)
     return f"{h % 12 or 12}:{m:02d} {'am' if h < 12 else 'pm'}"
+
+
+def food_days(food, today, calories, protein, first):
+    """One row per day from `first` through today. Only full days count in scores and averages."""
+    days = pd.date_range(first, today)
+    d = pd.DataFrame.from_dict(food, orient="index", columns=["calories", "protein", "carbohydrate", "fat"],
+                               dtype=float)
+    d.index = pd.to_datetime(d.index)
+    d = d.reindex(days)
+    d["logged"] = d.calories > 0
+    d["incomplete"] = d.logged & (d.index < today) & (d.calories < INCOMPLETE * (calories or 0))
+    d["full"] = d.logged & (d.index < today) & ~d.incomplete
+    d["cal_hit"] = d.full & (d.calories <= (calories or 0))
+    d["pro_hit"] = d.full & (d.protein >= (protein or np.inf))
+    return d
+
+
+def food_weeks(days):
+    """Days hit per week. `days` must start on a Sunday."""
+    weeks = days.groupby(lambda day: week_start(day))[["pro_hit", "cal_hit", "full"]].sum().astype(int)
+    return weeks.rename_axis("week").reset_index()
+
+
+def day_types(acts, days):
+    """Lifting, Cardio or Rest for each day. Lifting wins when a day has both."""
+    lifts = set(acts[acts.activity == "Strength"].date)
+    other = acts[acts.activity != "Strength"]
+    zone = (other.zone23_min.fillna(0) + other.zone45_min.fillna(0)).groupby(other.date).sum()
+    cardio = set(zone[zone >= CARDIO_MIN].index)
+    return pd.Series(["Lifting" if d in lifts else "Cardio" if d in cardio else "Rest" for d in days], index=days)
+
+
+def weight_rate(weight, today):
+    """Pounds per week from a straight line through the last 28 days of weigh-ins."""
+    recent = weight[weight.index > today - timedelta(days=28)]
+    if len(recent) < 4 or (recent.index[-1] - recent.index[0]).days < 14:
+        return None
+    return float(np.polyfit((recent.index - recent.index[0]).days, recent.to_numpy(), 1)[0] * 7)

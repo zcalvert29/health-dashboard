@@ -1,4 +1,4 @@
-"""The three tabs."""
+"""The training and recovery tabs, and the page around all four."""
 from datetime import timedelta
 
 import pandas as pd
@@ -7,22 +7,9 @@ import streamlit as st
 
 import metrics as mx
 import nutrition
+from charts import BLUE, ORANGE, PURPLE, RED, draw, hit_grid, layout
 
 T = mx.TARGETS
-BLUE, ORANGE, PURPLE, GREEN, RED = "#3b6fd4", "#d0692f", "#7a45a8", "#2f9e6e", "#c94040"
-CHART = {"displayModeBar": False, "staticPlot": False}
-
-
-def layout(fig, height=240):
-    fig.update_layout(height=height, margin=dict(l=0, r=0, t=8, b=0), showlegend=False,
-                      dragmode=False)
-    fig.update_xaxes(fixedrange=True)
-    fig.update_yaxes(fixedrange=True)
-    return fig
-
-
-def draw(fig, key):
-    st.plotly_chart(fig, config=CHART, key=key, width="stretch")
 
 
 def status_line(daily, weeks):
@@ -80,28 +67,6 @@ def this_week(daily, weeks, today):
             st.markdown(f":{'green' if ok else 'red'}[{note}]")
 
 
-def hit_grid(weeks, today):
-    current = mx.week_start(today)
-    done = weeks[weeks.week < current]
-    html = []
-    for label, key in [("Lifting", "lift"), ("Moderate cardio", "z23"), ("Hard cardio", "z45"),
-                       ("8 h asleep", "sleep"), ("9 h in bed", "bed")]:
-        squares = ""
-        for _, w in weeks.iterrows():
-            hit = w[key] >= T[key]
-            style = f"background:{GREEN};color:#fff;" if hit else ""
-            if w.week == current:
-                style += "outline:2px solid currentColor;"
-            squares += (f'<span title="Week of {w.week:%b %-d}: {w[key]}" style="height:22px;line-height:20px;'
-                        f'text-align:center;border:1px solid #8886;border-radius:4px;{style}">'
-                        f'{"✓" if hit else ""}</span>')
-        count = int((done[key] >= T[key]).sum())
-        html.append(f'<div style="margin-top:8px">{label}: {count} of {len(done)} weeks</div>'
-                    f'<div style="display:grid;grid-template-columns:repeat({len(weeks)},1fr);gap:3px">{squares}</div>')
-    st.markdown("".join(html), unsafe_allow_html=True)
-    st.caption(f"{weeks.week.iloc[0]:%b %-d} to {weeks.week.iloc[-1]:%b %-d}. The outlined square is this week.")
-
-
 def daily_chart(series, days, key, bars=False, ref=None, normal=False, runs=()):
     shown = series.iloc[-days:]
     average = series.rolling(7, min_periods=1).mean().where(series.notna()).iloc[-days:]
@@ -138,7 +103,9 @@ def training(daily, acts, weeks, today):
             fig.add_hline(y=T[key], line_dash="dash", line_color="#888")
             draw(layout(fig, 170), key)
         st.markdown("**Weeks on target**")
-        hit_grid(weeks, today)
+        hit_grid(weeks, today, [("Lifting", "lift", T["lift"]), ("Moderate cardio", "z23", T["z23"]),
+                                ("Hard cardio", "z45", T["z45"]), ("8 h asleep", "sleep", T["sleep"]),
+                                ("9 h in bed", "bed", T["bed"])])
     else:
         st.caption("Averages of completed weeks, grouped by the month each starts in.")
         st.dataframe(mx.monthly(weeks, today), hide_index=True)
@@ -229,4 +196,4 @@ def render():
     with three:
         recovery(daily)
     with four:
-        nutrition.render(today)
+        nutrition.render(today, acts, synced.tz_localize(None).normalize())
