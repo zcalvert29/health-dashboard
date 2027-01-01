@@ -3,7 +3,7 @@
 Garmin and FatSecret data in a Streamlit app. Garmin data is synced daily by GitHub Actions.
 
 **This repo is public, and so is the Garmin data in `data/`.** Google sign-in protects the app, not the files here.
-Food, weight and targets are not stored in the repo. Never commit keys or secrets: they belong in the app's
+Food, weight and food targets are not stored in the repo. Never commit keys or secrets: they belong in the app's
 Streamlit secrets or this repo's GitHub Actions secrets.
 
 ## One-time setup
