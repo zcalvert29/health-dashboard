@@ -7,7 +7,9 @@ import numpy as np
 import pandas as pd
 
 DATA = Path(__file__).parent / "data"
-TARGETS = {"lift": 3, "z23": 150, "z45": 45, "sleep": 8, "bed": 9}
+TARGETS = {"lift": 3, "z23": 150, "z45": 45, "sleep": 8, "bed": 9,
+           "yoga": 2, "walk": 7}  # yoga sessions and days with a walk, per week
+YOGA_MIN, WALK_MIN = 30, 15  # shortest session that counts
 FOOD_DAYS = 5         # good days that put a week on target for food
 INCOMPLETE = 0.6      # days under this share of the calorie target look half logged
 FOOD_START = pd.Timestamp("2027-01-01")  # FatSecret history starts here
@@ -37,11 +39,14 @@ def weekly(daily, acts, today, first):
         a = acts[(acts.date >= start) & (acts.date <= end)]
         d = daily.loc[start:end]
         cardio = a[a.activity != "Strength"]
+        minutes = a.minutes.round()
         rows.append({
             "week": start,
             "lift": int((a.activity == "Strength").sum()),
             "z23": int(round(cardio.zone23_min.sum())),
             "z45": int(round(cardio.zone45_min.sum())),
+            "yoga": int(((a.activity == "Yoga") & (minutes >= YOGA_MIN)).sum()),
+            "walk": int(a[(a.activity == "Walking") & (minutes >= WALK_MIN)].date.nunique()),
             "sleep": round(d.sleep_hours.mean(), 1),
             "bed": round(d.bed_hours.mean(), 1),
         })
@@ -82,7 +87,7 @@ def monthly(daily, acts, today, food=None, weight=None):
     out = pd.DataFrame(index=pd.date_range(first.replace(day=1), today, freq="MS"))
     out["weeks"] = by_month.size()
     out["weeks"] = out.weeks.fillna(0).astype(int)
-    for key in ("lift", "z23", "z45"):
+    for key in ("lift", "z23", "z45", "yoga", "walk"):
         out[key] = by_month[key].mean()
         out[f"{key}_hit"] = by_month[key].agg(lambda v, k=key: (v >= TARGETS[k]).sum())
     for name, col in [("sleep", "sleep_hours"), ("bed", "bed_hours"), ("hrv", "hrv"),

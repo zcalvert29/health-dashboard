@@ -8,7 +8,7 @@ import streamlit as st
 import metrics as mx
 import monthly
 import nutrition
-from charts import BLUE, ORANGE, PURPLE, RED, draw, hit_grid, layout
+from charts import BLUE, GREEN, ORANGE, PURPLE, RED, TEAL, draw, hit_grid, layout
 
 T = mx.TARGETS
 
@@ -115,7 +115,9 @@ def training(daily, acts, weeks, grid_weeks, today, start, by):
         st.caption("Each bar is the average of the completed weeks that start in that month.")
     for key, label, color in [("lift", "Lifting sessions per week", BLUE),
                               ("z23", "Moderate cardio (Z2–3), minutes per week", ORANGE),
-                              ("z45", "Hard cardio (Z4–5), minutes per week", PURPLE)]:
+                              ("z45", "Hard cardio (Z4–5), minutes per week", PURPLE),
+                              ("yoga", f"Yoga, sessions of {mx.YOGA_MIN}+ minutes per week", TEAL),
+                              ("walk", f"Walking, days per week with a {mx.WALK_MIN}+ minute walk", GREEN)]:
         st.markdown(label)
         fig = go.Figure(go.Bar(x=bars.index, y=bars[key].round(1), marker_color=color))
         fig.add_hline(y=T[key], line_dash="dash", line_color="#888")

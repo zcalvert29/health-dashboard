@@ -4,7 +4,7 @@ import streamlit as st
 
 import metrics as mx
 
-BLUE, ORANGE, PURPLE, GREEN, RED, GREY = "#3b6fd4", "#d0692f", "#7a45a8", "#2f9e6e", "#c94040", "#6b7282"
+BLUE, ORANGE, PURPLE, GREEN, RED, GREY, TEAL = "#3b6fd4", "#d0692f", "#7a45a8", "#2f9e6e", "#c94040", "#6b7282", "#1a93a5"
 CHART = {"displayModeBar": False, "staticPlot": False}
 
 
