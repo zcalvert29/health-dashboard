@@ -8,7 +8,7 @@ Garmin data, synced daily by GitHub Actions and shown in a private Streamlit app
 
 ### 1. Google sign-in
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project.
-2. Open **Google Auth Platform**, set an app name and your email, and choose **External** audience.
+2. Open **Google Auth Platform**, set an app name and your email, and choose **External** audience. Under **Audience**, add your Gmail address as a test user.
 3. Under **Clients**, create a client of type **Web application**.
 4. Add this authorized redirect URI, using the address you pick in step 2 below:
    `https://YOUR-APP.streamlit.app/oauth2callback`
