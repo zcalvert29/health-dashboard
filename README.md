@@ -1,8 +1,10 @@
 # Health dashboard
 
-Garmin data, synced daily by GitHub Actions and shown in a private Streamlit app.
+Garmin and FatSecret data in a Streamlit app. Garmin data is synced daily by GitHub Actions.
 
-**Keep this repo private.** `data/` holds personal health data.
+**This repo is public, and so is the Garmin data in `data/`.** Google sign-in protects the app, not the files here.
+Food, weight and targets are not stored in the repo. Never commit keys or secrets: they belong in the app's
+Streamlit secrets or this repo's GitHub Actions secrets.
 
 ## One-time setup
 
@@ -30,9 +32,7 @@ client_secret = "from Google"
 server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
 ```
 
-4. An app from a private repo starts as private, which counts against the one private app allowed.
-   If that slot is taken, change the app's sharing setting to public. Google sign-in still applies,
-   and only `ALLOWED_EMAIL` can see any data.
+4. Anyone can open the app's address, but only `ALLOWED_EMAIL` can get past Google sign-in.
 
 ## Food and weight (FatSecret)
 1. Register at [platform.fatsecret.com](https://platform.fatsecret.com/) (Basic, free) and find your OAuth 1.0
@@ -52,4 +52,5 @@ Goal weight comes from your FatSecret profile. Food and weight are read live and
 ## Upkeep
 - The Garmin key expires. Create a new one and update the `GARMIN_API_KEY` repository secret.
 - The sync runs daily at 15:17 UTC. To run it now: Actions, "Daily Garmin sync", "Run workflow".
+- The "Garmin API test" workflow prints health data to its logs, so it only runs if the repo is private.
 - Training and sleep targets, and the food scoring rules, are set in `metrics.py`.
