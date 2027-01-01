@@ -8,7 +8,7 @@ import pandas as pd
 
 DATA = Path(__file__).parent / "data"
 TARGETS = {"lift": 3, "z23": 150, "z45": 45, "sleep": 8, "bed": 9,
-           "yoga": 2, "walk": 7}  # yoga sessions and days with a walk, per week
+           "yoga": 2, "walk": 5}  # yoga sessions and days with a walk, per week
 YOGA_MIN, WALK_MIN = 30, 15  # shortest session that counts
 FOOD_DAYS = 5         # good days that put a week on target for food
 INCOMPLETE = 0.6      # days under this share of the calorie target look half logged

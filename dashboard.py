@@ -134,7 +134,7 @@ def training(daily, acts, weeks, grid_weeks, today, start, by):
     st.markdown("**Weeks on target**")
     hit_grid(grid_weeks, today, [("Lifting", "lift", T["lift"]), ("Moderate cardio", "z23", T["z23"]),
                                  ("Hard cardio", "z45", T["z45"]), ("Yoga twice", "yoga", T["yoga"]),
-                                 ("Daily walk", "walk", T["walk"]), ("8 h asleep", "sleep", T["sleep"]),
+                                 (f"Walks on {T['walk']} days", "walk", T["walk"]), ("8 h asleep", "sleep", T["sleep"]),
                                  ("9 h in bed", "bed", T["bed"])])
 
     st.subheader("Daily steps")
